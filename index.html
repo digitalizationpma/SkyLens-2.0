@@ -2638,7 +2638,8 @@ async function jlAggMuat(){
     if(seq === JL_AGG.seq && sig === jlAggSig() && DEPOT === '__ALL__'){ JL_AGG.C = R.g; JL_AGG.C2 = R.g2; JL_AGG.waktu = R.waktu; ok = true; }
   }catch(e){ console.warn('ringkasan jalan gagal', e); }
   JL_AGG.busy = false; JL_AGG.ts = Date.now();
-  if(ok) setTimeout(function(){ jlRingkasSegarkan(deps, R.waktu, 3, seq, sig).catch(function(){}); }, 1500);
+  /* v42b: hitung ulang ringkasan jalan di latar DIMATIKAN untuk tampilan semua depo. Dulu tiap 90 dtk mengunduh SEMUA jejak GPS sebulan dari 3 depo (Tasik ±330 rb baris) + file jalan 2-8 MB -> ±2 GB/3 jam di 1 Des, dashboard & internet laptop lambat. Ringkasan tetap diperbarui saat depo dibuka satu per satu (muatJejakJalan). */
+  if(ok && window.JL_RINGKAS_LATAR === true) setTimeout(function(){ jlRingkasSegarkan(deps, R.waktu, 3, seq, sig).catch(function(){}); }, 1500);
   return ok;
 }
 function jlAggInfo(){   // teks kecil di kartu: data per jam berapa
