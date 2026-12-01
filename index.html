@@ -2328,7 +2328,7 @@ async function muatJalanDepot(dep){
   jlReset();
   var seq = _jlSeq;
   if(!dep || dep === '__ALL__') return;
-  var data = null;
+  var data = null, versi = null;
   try{
     if(window.JALAN_INLINE && window.JALAN_INLINE[dep]) data = window.JALAN_INLINE[dep];
     else {
@@ -2337,12 +2337,12 @@ async function muatJalanDepot(dep){
       if(r && r.ok) data = await r.json();
       else {   // satu sumber data jalan dengan app: berkas data/jalan/<DEPO>.json di GitHub Pages app (format app, dikonversi di sini)
         var r2 = await fetch(JALAN_SUMBER + nm + '.json').catch(function(){ return null; });
-        if(r2 && r2.ok) data = jlDariAset(await r2.json());
+        if(r2 && r2.ok){ var tx = await r2.text(); versi = jlHash(tx); data = jlDariAset(JSON.parse(tx)); }
       }
     }
   }catch(e){ data = null; }
   if(seq !== _jlSeq || dep !== DEPOT || !data || !data.roads || !data.cells) return;
-  try{ JL = jlSiapkan(data); }catch(e){ console.error('data jalan rusak', e); JL = null; }
+  try{ JL = jlSiapkan(data); if(JL) JL.versi = versi; }catch(e){ console.error('data jalan rusak', e); JL = null; }
   jlUi(!!JL);
   if(JL){ MODEL = null; perbaruiJalan(); }
 }
@@ -2515,18 +2515,119 @@ async function jlSinkron(J, dep, cnt){
   J.srvN = cnt;
   return ubah;
 }
+/* ===== v43: TITIK SIMPAN jalan per depo (ide Kevin 1 Des) =====
+   Dulu tiap buka depo -> unduh SEMUA jejak GPS sejak 6 Nov lalu hitung dari nol (Tasik 330 rb baris, makin hari makin berat).
+   Sekarang hasil hitungan (potongan jalan mana yang sudah dilewati + posisi terakhir tiap sales) disimpan di server
+   (private.jalan_cekpoin). Buka berikutnya: pulihkan hasil itu, lalu ambil hanya titik GPS dengan id > titik simpan.
+   id jejak_lokasi naik sesuai urutan MASUK ke server, jadi titik dari HP yang telat upload tetap terambil.
+   'ekor' = id yang masuk < 5 menit terakhir sebelum batas, disimpan supaya transaksi yang telat commit tidak terlewat & tidak dobel.
+   Potongan jalan = tanda ya/tidak, jadi titik yang diproses dua kali tidak menambah km (tidak bisa dobel hitung).
+   Kalau berkas jalan berubah (versi beda) -> hitung dari nol sekali, lalu simpan lagi. */
+var JL_CP_EKOR_MS = 5 * 60 * 1000, JL_CP_JEDA_SIMPAN = 5 * 60 * 1000;
+function jlHash(t){ var h = 0x811c9dc5; for(var i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + t.length.toString(36); }
+function jlCovKe(J){
+  var n = J.cov.length, b = new Uint8Array((n + 7) >> 3);
+  for(var i = 0; i < n; i++) if(J.cov[i]) b[i >> 3] |= 1 << (i & 7);
+  var z = pako.gzip(b), t = '';
+  for(var j = 0; j < z.length; j += 0x8000) t += String.fromCharCode.apply(null, z.subarray(j, j + 0x8000));
+  return btoa(t);
+}
+function jlTambahC(J, i){   // sama dengan bagian hitung di jlTerapkan.tandai (tanpa pasangan: pasangan sudah ada di bit tersimpan)
+  var rd = J.roads[J.proad[i]], o = J.perKey[J.pkey[i]], kk = (J.kx && J.kx[i] !== undefined) ? J.kx[i] : rd.k;
+  if(o && kk !== 'x'){ o.C[kk] = (o.C[kk] || 0) + J.plen[i]; if(kk === 'besar' || kk === 'besar?'){ var q = o.names[rd.nm]; if(q) q.C += J.plen[i]; } }
+  var ka = J.kot[J.pkey[i]], kc = ka && ka[J.pcel[i]];
+  if(kc){ if(kk === 'besar' || kk === 'besar?') kc.bC += J.plen[i]; else if(kk === 'mobil') kc.mC += J.plen[i]; }
+}
+function jlCovDari(J, b64){   // -> true kalau berhasil dipulihkan
+  var bin = atob(b64), z = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) z[i] = bin.charCodeAt(i);
+  var b = pako.ungzip(z), n = J.cov.length;
+  if(b.length !== ((n + 7) >> 3)) return false;
+  for(var s = 0; s < n; s++) if((b[s >> 3] >> (s & 7)) & 1){ if(!J.cov[s]){ J.cov[s] = 1; jlTambahC(J, s); } }
+  return true;
+}
+async function jlAmbilJejakBaru(dep, sejak, ekor){   // semua baris id > sejak (kecuali id di ekor), urut id
+  var semua = [], last = sejak || 0, skip = {};
+  (ekor || []).forEach(function(e){ skip[e[0]] = 1; });
+  for(var hal = 0; hal < 2000; hal++){
+    var r = null;
+    for(var coba = 0; coba < 4; coba++){
+      r = await sb.from('jejak_lokasi').select('id,kode_salesman,lat,lon,waktu,akurasi,diterima').eq('depot', dep).gt('id', last).order('id', {ascending:true}).limit(1000);
+      if(!r.error) break;
+      await new Promise(function(ok){ setTimeout(ok, 1500); });
+    }
+    if(r.error) throw r.error;
+    var d = r.data || [];
+    d.forEach(function(p){ if(!skip[p.id]) semua.push(p); });
+    if(d.length < 1000) break;
+    last = d[d.length - 1].id;
+  }
+  return semua;
+}
+async function jlCpPulihkan(J, dep){   // -> 'ok' | 'kosong' (belum ada / versi beda) ; lempar error kalau RPC gagal
+  var r = await sb.rpc('ambil_jalan_cekpoin', {p_depot:dep});
+  if(r.error) throw r.error;
+  var row = r.data && r.data[0];
+  J.cp = {sampai:0, ekor:[], simpanTs:0, pulih:false};
+  if(!row || row.versi !== J.versi) return 'kosong';
+  if(!jlCovDari(J, row.cov)) return 'kosong';
+  J.cp.sampai = Number(row.sampai) || 0; J.cp.ekor = row.ekor || []; J.cp.pulih = true;
+  J.mm = row.mm || {}; J.nPts = row.n_titik || 0; J.lastW = row.last_w || null;
+  return 'ok';
+}
+async function jlCpSimpan(J, dep){
+  var r = await sb.rpc('simpan_jalan_cekpoin', {p_depot:dep, p_versi:J.versi, p_sampai:J.cp.sampai, p_ekor:J.cp.ekor, p_cov:jlCovKe(J), p_mm:J.mm || {}, p_n:J.nPts || 0, p_last_w:J.lastW || null});
+  if(r.error){ console.warn('simpan titik jalan', r.error); return false; }
+  J.cp.simpanTs = Date.now();
+  return r.data === 1;
+}
+/* -> {ubah, baru}. Lempar error kalau fitur titik simpan tidak bisa dipakai (pemanggil kembali ke cara lama). opsi.hanyaPulih: jangan hitung dari nol. */
+async function jlSinkronCP(J, dep, opsi){
+  opsi = opsi || {};
+  if(!J.versi) throw new Error('versi jalan tidak ada');
+  if(!J.cp){ var st = await jlCpPulihkan(J, dep); if(st !== 'ok' && opsi.hanyaPulih) return {ubah:0, baru:0, kosong:true}; }
+  var rows = await jlAmbilJejakBaru(dep, J.cp.sampai, J.cp.ekor);
+  if(!rows.length) return {ubah:-1, baru:0};
+  rows.sort(function(a, b){ return (Date.parse(a.waktu) - Date.parse(b.waktu)) || (a.id - b.id); });
+  var prev = JL; JL = J; var ubah = 0;
+  try{ ubah = jlTerapkan(rows); }finally{ JL = prev; }
+  // batas baru: id terbesar yang masuk >= 5 menit sebelum titik terakhir yang masuk; sisanya jadi ekor
+  var kand = (J.cp.ekor || []).slice(), tmax = 0, batas = J.cp.sampai;
+  rows.forEach(function(p){ kand.push([p.id, Date.parse(p.diterima) || 0]); });
+  kand.forEach(function(e){ if(e[1] > tmax) tmax = e[1]; });
+  kand.forEach(function(e){ if(e[1] <= tmax - JL_CP_EKOR_MS && e[0] > batas) batas = e[0]; });
+  J.cp.sampai = batas;
+  J.cp.ekor = kand.filter(function(e){ return e[0] > batas; });
+  return {ubah:ubah, baru:rows.length};
+}
 async function muatJejakJalan(){
   if(!JL || !DEPOT || DEPOT === '__ALL__' || typeof sb === 'undefined' || !sb) return;
   var keys = Object.keys(assignedMap || {}).map(Number); if(!keys.length) return;
-  var J = JL, cnt = null;
-  try{
-    var cn = await sb.from('jejak_lokasi').select('kode_salesman', {count:'exact', head:true}).eq('depot', DEPOT);
-    if(cn && !cn.error && typeof cn.count === 'number') cnt = cn.count;
-  }catch(e){}
-  if(J !== JL) return;
-  var ubah = await jlSinkron(J, DEPOT, cnt);
-  if(J !== JL) return;
-  jlRingkasSimpan(J, DEPOT, false);   // v32.4: titip ringkasan km jalan depo ini untuk tampilan semua depo
+  var J = JL, cnt = null, ubah = 0, hasil = null;
+  if(!J.cpMati && J.versi){   // v43: titik simpan
+    if(J.cpJalan) return;   // masih berjalan dari panggilan sebelumnya
+    J.cpJalan = true;
+    try{ hasil = await jlSinkronCP(J, DEPOT); }catch(e){ console.warn('titik simpan jalan tidak dipakai, kembali ke cara lama', e); J.cpMati = true; J.cp = null; jlKosongkan(J); }
+    finally{ J.cpJalan = false; }
+    if(J !== JL) return;
+    if(hasil){
+      ubah = hasil.ubah;
+      if(hasil.baru > 0 && (!J.cp.simpanTs || Date.now() - J.cp.simpanTs > JL_CP_JEDA_SIMPAN || !J.cp.pulih)){
+        jlCpSimpan(J, DEPOT).then(function(ok){ if(ok) J.cp.pulih = true; }).catch(function(){});
+        jlRingkasSimpan(J, DEPOT, !J.cp.pulih);
+      } else if(hasil.baru > 0) jlRingkasSimpan(J, DEPOT, false);
+    }
+  }
+  if(!hasil){
+    try{
+      var cn = await sb.from('jejak_lokasi').select('kode_salesman', {count:'exact', head:true}).eq('depot', DEPOT);
+      if(cn && !cn.error && typeof cn.count === 'number') cnt = cn.count;
+    }catch(e){}
+    if(J !== JL) return;
+    ubah = await jlSinkron(J, DEPOT, cnt);
+    if(J !== JL) return;
+    jlRingkasSimpan(J, DEPOT, false);   // v32.4: titip ringkasan km jalan depo ini untuk tampilan semua depo
+  }
   if(ubah > 0 || ubah === -2){
     MODEL = null; uiRefreshSoon(); perbaruiJalanDebounced();
     var pn = document.getElementById('petakPanel');
@@ -2592,11 +2693,17 @@ async function jlRingkasSimpan(J, dep, paksa){
     return r.data;
   }catch(e){ return null; }
 }
-async function jlRingkasHitungDepo(dep){   // hitung penuh satu depo (berat: unduh semua jejak depo itu) lalu simpan ringkasannya
+async function jlRingkasHitungDepo(dep){   // v43: pulihkan titik simpan + ambil titik GPS baru saja. Depo tanpa titik simpan -> 'tanpa' (tidak diunduh semua)
+  var cek = await sb.rpc('ambil_jalan_cekpoin_info', {p_depot:dep});
+  if(cek.error || !cek.data || !cek.data.length) return 'tanpa';
   var nm = encodeURIComponent(String(dep).replace(/\s+/g, '_')), r2 = await fetch(JALAN_SUMBER + nm + '.json').catch(function(){ return null; });
-  if(!r2 || !r2.ok) return null;
-  var J = jlSiapkan(jlDariAset(await r2.json()));
-  await jlSinkron(J, dep, null);
+  if(!r2 || !r2.ok) return 'tanpa';
+  var tx = await r2.text(), versi = jlHash(tx);
+  if(versi !== cek.data[0].versi) return 'tanpa';
+  var J = jlSiapkan(jlDariAset(JSON.parse(tx))); J.versi = versi;
+  var h = await jlSinkronCP(J, dep, {hanyaPulih:true});
+  if(h.kosong) return 'tanpa';
+  if(h.baru > 0) await jlCpSimpan(J, dep);
   return jlRingkasSimpan(J, dep, true);
 }
 async function jlRingkasBaca(deps){
@@ -2613,13 +2720,13 @@ async function jlRingkasBaca(deps){
 }
 async function jlRingkasSegarkan(deps, waktu, maks, seq, sig){
   if(JL_AGG.bg) return;
-  var kini = Date.now();
-  var basi = deps.filter(function(d){ return !waktu[d] || kini - Date.parse(waktu[d]) > JL_RINGKAS_BASI; })
+  var kini = Date.now(), tanpa = JL_AGG.tanpa || (JL_AGG.tanpa = {});
+  var basi = deps.filter(function(d){ return !tanpa[d] && (!waktu[d] || kini - Date.parse(waktu[d]) > JL_RINGKAS_BASI); })
     .sort(function(a, b){ return (waktu[a] ? Date.parse(waktu[a]) : 0) - (waktu[b] ? Date.parse(waktu[b]) : 0); }).slice(0, maks);
   if(!basi.length) return;
   JL_AGG.bg = basi.length;
   try{
-    for(var i = 0; i < basi.length; i++){ try{ await jlRingkasHitungDepo(basi[i]); }catch(e){ console.warn('ringkasan jalan', basi[i], e); } JL_AGG.bg = basi.length - i - 1; }
+    for(var i = 0; i < basi.length; i++){ try{ if(await jlRingkasHitungDepo(basi[i]) === 'tanpa') tanpa[basi[i]] = 1; }catch(e){ console.warn('ringkasan jalan', basi[i], e); tanpa[basi[i]] = 1; } JL_AGG.bg = basi.length - i - 1; }
     if(seq === JL_AGG.seq && sig === jlAggSig() && DEPOT === '__ALL__'){
       var R = await jlRingkasBaca(deps);
       if(seq === JL_AGG.seq && sig === jlAggSig()){ JL_AGG.C = R.g; JL_AGG.C2 = R.g2; JL_AGG.waktu = R.waktu; MODEL = null; uiRefreshSoon(); }
@@ -2638,8 +2745,9 @@ async function jlAggMuat(){
     if(seq === JL_AGG.seq && sig === jlAggSig() && DEPOT === '__ALL__'){ JL_AGG.C = R.g; JL_AGG.C2 = R.g2; JL_AGG.waktu = R.waktu; ok = true; }
   }catch(e){ console.warn('ringkasan jalan gagal', e); }
   JL_AGG.busy = false; JL_AGG.ts = Date.now();
-  /* v42b: hitung ulang ringkasan jalan di latar DIMATIKAN untuk tampilan semua depo. Dulu tiap 90 dtk mengunduh SEMUA jejak GPS sebulan dari 3 depo (Tasik ±330 rb baris) + file jalan 2-8 MB -> ±2 GB/3 jam di 1 Des, dashboard & internet laptop lambat. Ringkasan tetap diperbarui saat depo dibuka satu per satu (muatJejakJalan). */
-  if(ok && window.JL_RINGKAS_LATAR === true) setTimeout(function(){ jlRingkasSegarkan(deps, R.waktu, 3, seq, sig).catch(function(){}); }, 1500);
+  /* v43: hidup lagi tapi RINGAN: hanya depo yang punya titik simpan, 1 depo per putaran, hanya ambil titik GPS baru (lihat jlRingkasHitungDepo). window.JL_RINGKAS_LATAR = false untuk mematikan.
+     v42b: hitung ulang ringkasan jalan di latar DIMATIKAN untuk tampilan semua depo. Dulu tiap 90 dtk mengunduh SEMUA jejak GPS sebulan dari 3 depo (Tasik ±330 rb baris) + file jalan 2-8 MB -> ±2 GB/3 jam di 1 Des, dashboard & internet laptop lambat. Ringkasan tetap diperbarui saat depo dibuka satu per satu (muatJejakJalan). */
+  if(ok && window.JL_RINGKAS_LATAR !== false) setTimeout(function(){ jlRingkasSegarkan(deps, R.waktu, 1, seq, sig).catch(function(){}); }, 1500);
   return ok;
 }
 function jlAggInfo(){   // teks kecil di kartu: data per jam berapa
