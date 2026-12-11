@@ -6241,6 +6241,9 @@ async function exportKinerjaExcel(){
 
 /* ================= TEMUAN ================= */
 var TM_F = 'all', TM_Q = '', TM_SEL = -1, TM_LIM = 24;
+/* v46 (11 Des 2026): saring ukuran toko, bisa digabung dengan saring status. RT-L up = GR + SG + RT-L, RT-L down = RT-M + RT-S. Klik lagi = matikan. */
+var TM_U = '', TM_UKF = [['up', 'RT-L up', 'GR + SG + RT-L'], ['down', 'RT-L down', 'RT-M + RT-S']];
+function tmUkCocok(t, u){ if(!u) return true; var k = String(t.ukuran_toko || '').toUpperCase(); return u === 'up' ? (k === 'GR' || k === 'SG' || k === 'RT-L') : (k === 'RT-M' || k === 'RT-S'); }
 var TM_FIL = [['all', 'Semua'], ['sah', 'NOO sah'], ['belum', 'Lanjut NOO belum sah'], ['nanti', 'Nanti dikunjungi'], ['tidak', 'Tidak tertarik'], ['luar', 'Luar petak']];
 function tmCocok(t, f){
   if(f === 'noo') return t.status_tindak_lanjut === 'lanjut_noo';
@@ -6303,12 +6306,15 @@ function renderTemuan(jaga){
   if(!jaga) TM_LIM = Math.max(24, TM_LIM);
   var C = TEMUAN_CACHE || [], q = TM_Q.trim().toLowerCase();
   $('#temChips').innerHTML = TM_FIL.map(function(f){
-    var n = C.filter(function(t){ return tmCocok(t, f[0]); }).length;
+    var n = C.filter(function(t){ return tmCocok(t, f[0]) && tmUkCocok(t, TM_U); }).length;
     return '<button class="chipf' + (f[0] === 'luar' ? ' dim' : '') + '" type="button" data-tf="' + f[0] + '" aria-pressed="' + (TM_F === f[0]) + '">' + f[1] + ' <span class="mono" style="font-size:11px;opacity:.75">' + n + '</span></button>';
+  }).join('') + '<span aria-hidden="true" style="width:1px;align-self:stretch;background:var(--line);margin:2px 4px"></span>' + TM_UKF.map(function(u){
+    var n = C.filter(function(t){ return tmCocok(t, TM_F) && tmUkCocok(t, u[0]); }).length;
+    return '<button class="chipf" type="button" data-tu="' + u[0] + '" title="' + u[2] + '" aria-pressed="' + (TM_U === u[0]) + '">' + u[1] + ' <span class="mono" style="font-size:11px;opacity:.75">' + n + '</span></button>';
   }).join('');
   var idx = [];
   C.forEach(function(t, i){
-    if(!tmCocok(t, TM_F)) return;
+    if(!tmCocok(t, TM_F) || !tmUkCocok(t, TM_U)) return;
     if(q && ((t.nama_toko || '') + ' ' + namaSalesDari(t.kode_salesman) + ' ' + (t.kode_salesman || '') + ' ' + (t.catatan || '') + ' ' + (t.nama_grosir_pasar || '')).toLowerCase().indexOf(q) < 0) return;
     idx.push(i);
   });
@@ -6324,7 +6330,7 @@ function renderTemuan(jaga){
 }
 function bukaTemuan(i){
   i = parseInt(i); if(!TEMUAN_CACHE[i]) return;
-  TM_F = 'all'; TM_Q = ''; var q = $('#temQ'); if(q) q.value = '';
+  TM_F = 'all'; TM_U = ''; TM_Q = ''; var q = $('#temQ'); if(q) q.value = '';
   TM_SEL = i; TM_LIM = Math.max(TM_LIM, i + 1);
   var bell = $('#bellPop'); if(bell) bell.hidden = true;
   if(VIEW !== 'temuan') goView('temuan'); else renderTemuan(true);
@@ -6929,7 +6935,7 @@ var TOUR_STEPS = [
   {b:'kinerja', v:'kinerja', s:'#knOutlet', t:'Omset NOO per tipe outlet', d:'Belanja Nabati yang disebut toko NOO sah, dikelompokkan per tipe outlet.'},
 
   /* ---------- 8. Temuan & Foto ---------- */
-  {b:'temuan', v:'temuan', s:function(){ var c = document.getElementById('temChips'); return c && c.parentElement; }, t:'Saring & cari temuan', d:'Chip: Semua, NOO sah, Lanjut NOO belum sah, Nanti dikunjungi, Tidak tertarik, Luar petak; angkanya = jumlah temuan. Kolom cari untuk nama toko atau sales.', a:['Klik chip', 'Ketik']},
+  {b:'temuan', v:'temuan', s:function(){ var c = document.getElementById('temChips'); return c && c.parentElement; }, t:'Saring & cari temuan', d:'Chip: Semua, NOO sah, Lanjut NOO belum sah, Nanti dikunjungi, Tidak tertarik, Luar petak; angkanya = jumlah temuan. Chip RT-L up (GR + SG + RT-L) dan RT-L down (RT-M + RT-S) menyaring ukuran toko dan bisa digabung dengan chip status; klik lagi untuk mematikan. Kolom cari untuk nama toko atau sales.', a:['Klik chip', 'Ketik']},
   {b:'temuan', v:'temuan', s:'#tgrid', t:'Kartu temuan', d:'Satu kartu = satu temuan dengan foto asli dari aplikasi sales. Klik kartu untuk melihat detail dan lokasinya; klik foto untuk memperbesar. Scroll untuk temuan yang lebih lama. Temuan di luar petak ditandai LUAR PETAK dan tetap dihitung.', a:['Klik kartu', 'Klik foto', 'Scroll']},
   {b:'temuan', v:'temuan', s:'#tgrid', t:'Report WA', d:'Centang 2 sampai 10 temuan. Bar di bawah layar akan aktif: klik "Buat gambar laporan" untuk membuat satu gambar kolase yang siap dikirim ke WhatsApp.', a:['Centang', 'Klik Buat gambar laporan']},
   {b:'temuan', v:'temuan', s:'#btnExportTemuan', t:'Export Excel', d:'Unduh daftar temuan ke file Excel untuk laporan.', a:['Klik']},
@@ -7115,6 +7121,7 @@ document.addEventListener('click', function(e){
   if((el = t.closest('[data-temuan]'))){ bukaTemuan(el.dataset.temuan); return; }
   if((el = t.closest('[data-sk]'))){ pilihHasilCari(el.dataset.sk, el.dataset.sv); return; }
   if((el = t.closest('[data-tf]'))){ TM_F = el.dataset.tf; TM_LIM = 24; renderTemuan(true); return; }
+  if((el = t.closest('[data-tu]'))){ TM_U = TM_U === el.dataset.tu ? '' : el.dataset.tu; TM_LIM = 24; renderTemuan(true); return; }
   if((el = t.closest('[data-pf]'))){ PROG_F = el.dataset.pf; renderProgress(); return; }
   if((el = t.closest('[data-tmmore]'))){ TM_LIM += 24; renderTemuan(true); return; }
   if((el = t.closest('[data-tmtutup]'))){ TM_SEL = -1; renderTemuan(true); return; }
