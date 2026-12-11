@@ -1596,7 +1596,7 @@ body.fit-peta .subnav{display:none!important}
   <main class="view" id="view-kinerja" hidden>
     <header class="pgh">
       <div class="col"><span class="crumb" id="knCrumb"></span><h1 class="pg">Kinerja penyisiran</h1></div>
-      <div class="row g8 wrap"><div class="seg" role="tablist" aria-label="Rentang waktu" id="knRange"><button role="tab" aria-selected="true" data-r="30" type="button">30 hari</button><button role="tab" aria-selected="false" data-r="7" type="button">7 hari</button></div>
+      <div class="row g8 wrap"><div class="seg" role="tablist" aria-label="Rentang waktu" id="knRange"><button role="tab" aria-selected="true" data-r="all" type="button">Semua</button><button role="tab" aria-selected="false" data-r="30" type="button">30 hari</button><button role="tab" aria-selected="false" data-r="7" type="button">7 hari</button></div>
         <button class="btn btn-or" id="knExport" type="button"><span data-ico="dl"></span>Export Excel</button></div>
     </header>
     <section class="kgrid" id="knKpi"></section>
@@ -6051,9 +6051,11 @@ function gayaHeaderXlsx(ws){
 }
 
 /* ================= KINERJA ================= */
-var KN_R = 30;
+/* v45 (11 Des 2026): pil "Semua" di Kinerja = sejak data pertama s/d hari ini (default). 30/7 hari tetap jendela bergeser. */
+var KN_R = 'all';
+function knAwalData(){ var m = null; (TEMUAN_ALL || []).forEach(function(t){ if(t.tanggal){ var h = wibHari(t.tanggal); if(!m || h < m) m = h; } }); try{ (hitungModel().cellRows || []).forEach(function(c){ if(c.waktu){ var h = wibHari(c.waktu); if(!m || h < m) m = h; } }); }catch(e){} return m || hariIni(); }
 var ALASAN_NM = {grosir_saja:'Beli di grosir saja', order_kecil:'Order di bawah Rp100 rb', lainnya:'Alasan lain / tanpa alasan'};
-function knRentang(R, geser){ var b = tambahHari(hariIni(), -geser * R); return {a:tambahHari(b, -(R - 1)), b:b}; }
+function knRentang(R, geser){ if(R === 'all') return geser ? {a:'0000-01-01', b:'0000-01-01', kosong:true} : {a:knAwalData(), b:hariIni(), semua:true}; var b = tambahHari(hariIni(), -geser * R); return {a:tambahHari(b, -(R - 1)), b:b}; }
 function knDalam(ts, r){ if(!ts) return false; var h = wibHari(ts); return h >= r.a && h <= r.b; }
 function knAgregat(r, M){
   var o = {tm:0, noo:0, kotak:0, order:0, nOrder:0, hari:{}, sales:{}, alasan:{}, belanja:[], nooBelanja:0, tipe:{}, gagal:{total:0, grosir_saja:0, order_kecil:0, minggu1:0, minggu2:0, lain:0}};
@@ -6118,7 +6120,7 @@ function knChartSvg(days, A){
       s += '<rect x="' + x.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bwi.toFixed(1) + '" height="' + Math.max(1, hh - 1).toFixed(1) + '" rx="2.5" style="fill:' + sg[1] + '"/>';
     });
     s += '</g>';
-    if(i2 % step === 0 || i2 === n - 1){
+    if(i2 % step === 0 || i2 === n - 1 || d.slice(8) === '01'){
       s += '<text x="' + (pl + i2 * bw + bw / 2) + '" y="' + (H - 14) + '" text-anchor="middle" style="font:10px var(--f-mono);fill:var(--muted)">' + d.slice(8) + '</text>';
       if(i2 === 0 || d.slice(8) === '01') s += '<text x="' + (pl + i2 * bw + bw / 2) + '" y="' + (H - 2) + '" text-anchor="middle" style="font:10px var(--f-mono);fill:var(--muted)">' + ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][parseInt(d.slice(5, 7)) - 1] + '</text>';
     }
@@ -6148,17 +6150,18 @@ function renderKinerja(){
   var rNow = knRentang(R, 0), rPrev = knRentang(R, 1);
   var A = knAgregat(rNow, M), B = knAgregat(rPrev, M);
   KN_CACHE = {A:A, B:B, r:rNow, M:M};
-  pilih('#knCrumb', esc(namaAreaPanjang()) + ' · ' + rNow.a.slice(8) + '/' + rNow.a.slice(5, 7) + ' – ' + rNow.b.slice(8) + '/' + rNow.b.slice(5, 7));
+  pilih('#knCrumb', esc(namaAreaPanjang()) + ' · ' + (R === 'all' ? 'Semua · ' : '') + rNow.a.slice(8) + '/' + rNow.a.slice(5, 7) + ' – ' + rNow.b.slice(8) + '/' + rNow.b.slice(5, 7));
   $$('#knRange button').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.r) === String(R)); });
   var cv = A.tm ? A.noo / A.tm * 100 : 0, cvB = B.tm ? B.noo / B.tm * 100 : 0;
-  var lbl = 'vs ' + R + ' hari sebelumnya';
+  var SEMUA = R === 'all', lbl = 'vs ' + R + ' hari sebelumnya', tglAwal = rNow.a.slice(8) + '/' + rNow.a.slice(5, 7) + '/' + rNow.a.slice(0, 4);
+  function dh(c, p, poin){ return SEMUA ? '<span class="muted">total sejak ' + tglAwal + '</span>' : deltaHtml(c, p, poin); }
   function card(k, v, d){ return '<div class="card kpi"><span class="k">' + k + '</span><span class="v">' + v + '</span><span style="font-size:12px">' + d + (/[▲▼]/.test(d) ? ' <span class="muted">' + lbl + '</span>' : '') + '</span></div>'; }
   $('#knKpi').innerHTML =
-    card('Temuan dicatat', fmt(A.tm), deltaHtml(A.tm, B.tm)) +
-    card('NOO sah', fmt(A.noo), deltaHtml(A.noo, B.noo)) +
-    card('Konversi ke NOO', cv.toFixed(1).replace('.', ',') + '%', A.tm ? deltaHtml(cv, cvB, true) : '<span class="muted">belum ada temuan</span>') +
-    card('Kotak tersisir', fmt(A.kotak), deltaHtml(A.kotak, B.kotak)) +
-    card('Sales aktif', fmt(A.aktif), deltaHtml(A.aktif, B.aktif));
+    card('Temuan dicatat', fmt(A.tm), dh(A.tm, B.tm)) +
+    card('NOO sah', fmt(A.noo), dh(A.noo, B.noo)) +
+    card('Konversi ke NOO', cv.toFixed(1).replace('.', ',') + '%', A.tm ? dh(cv, cvB, true) : '<span class="muted">belum ada temuan</span>') +
+    card('Kotak tersisir', fmt(A.kotak), dh(A.kotak, B.kotak)) +
+    card('Sales aktif', fmt(A.aktif), dh(A.aktif, B.aktif));
   var days = knDaftarHari(rNow);
   if(!A.tm && !A.kotak) $('#knChart').innerHTML = empty('Belum ada aktivitas di rentang ini', 'Batang dan garis akan muncul setelah sales mencatat temuan atau menyisir kotak.', 'tidur');
   else $('#knChart').innerHTML = knChartSvg(days, A);
@@ -6214,7 +6217,7 @@ async function exportKinerjaExcel(){
   try{
     var A = KN_CACHE.A, B = KN_CACHE.B, r = KN_CACHE.r, wb = new ExcelJS.Workbook();
     var ws = wb.addWorksheet('Ringkasan');
-    ws.columns = [{header:'Ukuran', key:'k', width:26}, {header:'Periode ini (' + r.a + ' s/d ' + r.b + ')', key:'a', width:30}, {header:'Periode sebelumnya', key:'b', width:22}];
+    ws.columns = [{header:'Ukuran', key:'k', width:26}, {header:(KN_R === 'all' ? 'Semua (' : 'Periode ini (') + r.a + ' s/d ' + r.b + ')', key:'a', width:30}].concat(KN_R === 'all' ? [] : [{header:'Periode sebelumnya', key:'b', width:22}]);
     ws.addRows([
       {k:'Temuan dicatat', a:A.tm, b:B.tm}, {k:'NOO sah', a:A.noo, b:B.noo},
       {k:'Konversi ke NOO (%)', a:A.tm ? +(A.noo / A.tm * 100).toFixed(1) : 0, b:B.tm ? +(B.noo / B.tm * 100).toFixed(1) : 0},
@@ -6230,8 +6233,8 @@ async function exportKinerjaExcel(){
     var MS = {}; (KN_CACHE.M.sales || []).forEach(function(x){ MS[x.kode] = x; });
     Object.keys(A.sales).map(function(k){ var m = MS[k] || {}; return {c:k, n:namaSalesDari(k), t:A.sales[k].tm, o:A.sales[k].noo, k:A.sales[k].kotak, p:m.petak || 0, j:m.jL > 1 ? Math.round(m.jC / m.jL * 100) : ''}; }).sort(function(a, b){ return b.o - a.o || b.t - a.t; }).forEach(function(x){ wsl.addRow(x); });
     gayaHeaderXlsx(wsl);
-    await unduhWorkbook(wb, 'kinerja_' + KN_R + 'hari');
-    toast('Kinerja ' + KN_R + ' hari diunduh.');
+    await unduhWorkbook(wb, KN_R === 'all' ? 'kinerja_semua' : 'kinerja_' + KN_R + 'hari');
+    toast(KN_R === 'all' ? 'Kinerja semua periode diunduh.' : 'Kinerja ' + KN_R + ' hari diunduh.');
   }catch(e){ console.error(e); toast('Gagal export: ' + e.message); }
   btn.disabled = false; btn.innerHTML = asli;
 }
@@ -6917,7 +6920,7 @@ var TOUR_STEPS = [
   {b:'ringkasan', v:'ringkasan', s:function(){ return tutNaik(document.getElementById('rkTemuan'), '.card'); }, t:'Temuan terbaru', d:'Temuan paling baru dari aplikasi sales. Klik "Semua" untuk ke halaman Temuan & Foto.', a:['Klik Semua']},
 
   /* ---------- 7. Kinerja Sales ---------- */
-  {b:'kinerja', v:'kinerja', s:function(){ var r = document.getElementById('knRange'); return r && r.parentElement; }, t:'Rentang waktu & Export', d:'Pilih 30 hari atau 7 hari; semua angka di halaman ini ikut berubah. Export Excel mengunduh angka kinerja untuk laporan.', a:['Klik 30 / 7 hari', 'Klik Export Excel']},
+  {b:'kinerja', v:'kinerja', s:function(){ var r = document.getElementById('knRange'); return r && r.parentElement; }, t:'Rentang waktu & Export', d:'Pilih Semua (sejak data pertama), 30 hari atau 7 hari terakhir; semua angka di halaman ini ikut berubah. Export Excel mengunduh angka kinerja untuk laporan.', a:['Klik Semua / 30 / 7 hari', 'Klik Export Excel']},
   {b:'kinerja', v:'kinerja', s:'#knKpi', t:'Angka kinerja', d:'Temuan, NOO sah, konversi, kotak tersisir, dan sales aktif, dibanding periode sebelumnya.'},
   {b:'kinerja', v:'kinerja', s:function(){ return tutNaik(document.getElementById('knChart'), '.card'); }, t:'Temuan per hari', d:'Batang = hasil kunjungan per hari. Garis = kotak tersisir, dijumlah dari awal rentang.', a:['Scroll ke bawah']},
   {b:'kinerja', v:'kinerja', s:'#knSisir', t:'Progress sisir per sales', d:'Kemajuan menyisir petak A+B milik tiap sales: kotak dan km jalan besar yang sudah dilewati. Klik satu sales untuk pindah ke Peta: Jalan Pacmann langsung menyala dan rute sales itu dibuka. Kartu ini punya scroll sendiri kalau salesnya banyak.', a:['Klik sales', 'Scroll di kartu']},
@@ -7129,7 +7132,7 @@ document.addEventListener('click', function(e){
   if((el = t.closest('[data-ctem]'))){ cariFokusTemuan(el.dataset.ctem); return; }
   if((el = t.closest('[data-cmore]'))){ CARI.lim += 60; renderCari(true); return; }
   if((el = t.closest('[data-kbmore]'))){ KB_LIM[el.dataset.kbmore] = (KB_LIM[el.dataset.kbmore] || 40) + 40; renderPenugasan(); return; }
-  if((el = t.closest('#knRange [data-r]'))){ KN_R = parseInt(el.dataset.r); renderKinerja(); return; }
+  if((el = t.closest('#knRange [data-r]'))){ KN_R = el.dataset.r === 'all' ? 'all' : parseInt(el.dataset.r); renderKinerja(); return; }
   if((el = t.closest('#adReg [data-reg]'))){ ADM_REG = el.dataset.reg; renderAdmin(); return; }
   if(t.closest('#petakAssign')){ var s = $('#qas_' + SEL_KEY); assignLangsung(SEL_KEY, s ? s.value : ''); return; }
   if(t.closest('#petakTutup')){ tutupPanelPetak(); return; }
