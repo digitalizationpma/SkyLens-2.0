@@ -1462,7 +1462,7 @@ body.fit-peta .subnav{display:none!important}
           <div class="col g8">
             <div class="row sp" style="font-size:13px"><label for="fb" style="font-weight:600">Bangunan minimal</label><b class="mono" id="vb">100</b></div>
             <input type="range" id="fb" min="0" max="2000" step="50" value="100">
-            <div class="row sp" style="font-size:13px;margin-top:6px"><label for="fp" style="font-weight:600">Peluang ada grosir minimal</label><b class="mono" id="vp">5%</b></div>
+            <div class="row sp" style="font-size:13px;margin-top:6px"><label for="fp" style="font-weight:600" data-rdi="Peluang ada toko RDI minimal">Peluang ada grosir minimal</label><b class="mono" id="vp">5%</b></div>
             <input type="range" id="fp" min="0" max="0.8" step="0.05" value="0.05">
           </div>
         </div>
@@ -1503,10 +1503,10 @@ body.fit-peta .subnav{display:none!important}
             </div>
           </div>
           <div class="col g4"><span class="lbl">Saring toko</span>
-            <label class="tgl fo-row"><input type="checkbox" class="fo" value="A" checked><i class="dot" style="background:var(--tA)"></i>Tier A · grosir / semi-grosir</label>
-            <label class="tgl fo-row"><input type="checkbox" class="fo" value="B" checked><i class="dot" style="background:var(--tB)"></i>Tier B · RT-L</label>
-            <label class="tgl fo-row"><input type="checkbox" class="fo" value="C" checked><i class="dot" style="background:var(--tC)"></i>Tier C · RT-M/S</label>
-            <label class="tgl fo-row"><input type="checkbox" class="fo" value="D" checked><i class="dot" style="background:var(--tD)"></i>Tier D · Toko sedotan</label>
+            <label class="tgl fo-row"><input type="checkbox" class="fo" value="A" checked><i class="dot" style="background:var(--tA)"></i><span data-rdi="GT A · Flagship">Tier A · grosir / semi-grosir</span></label>
+            <label class="tgl fo-row"><input type="checkbox" class="fo" value="B" checked><i class="dot" style="background:var(--tB)"></i><span data-rdi="GT B">Tier B · RT-L</span></label>
+            <label class="tgl fo-row"><input type="checkbox" class="fo" value="C" checked><i class="dot" style="background:var(--tC)"></i><span data-rdi="GT C">Tier C · RT-M/S</span></label>
+            <label class="tgl fo-row" data-rdi-sembunyi><input type="checkbox" class="fo" value="D" checked><i class="dot" style="background:var(--tD)"></i>Tier D · Toko sedotan</label>
           </div>
         </div>
 
@@ -1540,8 +1540,8 @@ body.fit-peta .subnav{display:none!important}
           <div class="kepala"><b class="lbl" style="margin:0">Warna petak &amp; keterangan</b><span id="lipat">sembunyikan</span></div>
           <div class="lg-body" id="legBody"></div>
           <div class="lg-body" style="margin-top:8px;border-top:1px solid var(--line2);padding-top:8px;color:var(--muted)">
-            <span class="lgs"><i class="sw" style="background:transparent;box-shadow:inset 0 0 0 2.5px #111"></i>Zona pilot (Prioritas A + celah RT-L 1,5 ke atas)</span>
-            <span class="lgs"><i class="dot" style="background:var(--tA)"></i>Toko A</span><span class="lgs"><i class="dot" style="background:var(--tB)"></i>Toko B</span><span class="lgs"><i class="dot" style="background:var(--tC)"></i>Toko C</span><span class="lgs"><i class="dot" style="background:var(--tD)"></i>Toko sedotan</span>
+            <span class="lgs"><i class="sw" style="background:transparent;box-shadow:inset 0 0 0 2.5px #111"></i><span data-rdi="Zona pilot (Prioritas A, target 3 toko, masih kurang 2 ke atas)">Zona pilot (Prioritas A + celah RT-L 1,5 ke atas)</span></span>
+            <span class="lgs"><i class="dot" style="background:var(--tA)"></i><span data-rdi="GT A · Flagship">Toko A</span></span><span class="lgs"><i class="dot" style="background:var(--tB)"></i><span data-rdi="GT B">Toko B</span></span><span class="lgs"><i class="dot" style="background:var(--tC)"></i><span data-rdi="GT C">Toko C</span></span><span class="lgs" data-rdi-sembunyi><i class="dot" style="background:var(--tD)"></i>Toko sedotan</span>
             <span class="lgs">Titik pudar &amp; putus-putus = identitas toko belum ter-mapping</span>
           </div>
           <div class="lg-body" id="legJalan" hidden>
@@ -1824,7 +1824,7 @@ function grupUji(key){
 }
 
 // ==== MANIFEST AREA (27 area R08/R13; petak = mayoritas 7 outlet JKS terdekat se-nasional) ====
-const DEPOT_MANIFEST = {"RDI BANDUNG":{"region":"RDI","n_zona":2968,"n_outlet":369,"center":[-6.9173,107.6451],"n_kec":0},"BANJAR":{"region":"R08","n_zona":929,"n_outlet":1213,"center":[-7.3834,108.5515],"n_kec":31},"CIANJUR":{"region":"R08","n_zona":867,"n_outlet":1386,"center":[-6.8013,107.1225],"n_kec":24},"CIBADAK":{"region":"R08","n_zona":612,"n_outlet":1578,"center":[-6.8386,106.7694],"n_kec":24},"GARUT":{"region":"R08","n_zona":1068,"n_outlet":2566,"center":[-7.1866,107.9197],"n_kec":48},"KARANGNUNGGAL":{"region":"R08","n_zona":1245,"n_outlet":741,"center":[-7.6263,108.1064],"n_kec":20},"MAJENANG":{"region":"R08","n_zona":1300,"n_outlet":1280,"center":[-7.4122,108.8028],"n_kec":25},"PARIGI BANJAR":{"region":"R08","n_zona":1162,"n_outlet":731,"center":[-7.6716,108.5106],"n_kec":23},"PELABUHAN RATU":{"region":"R08","n_zona":13,"n_outlet":35,"center":[-7.2005,106.5967],"n_kec":27},"SUKABUMI":{"region":"R08","n_zona":576,"n_outlet":2170,"center":[-6.9294,106.9235],"n_kec":39},"TANGGEUNG":{"region":"R08","n_zona":1803,"n_outlet":732,"center":[-7.2967,107.1303],"n_kec":25},"TASIKMALAYA UTARA":{"region":"R08","n_zona":1665,"n_outlet":4108,"center":[-7.3239,108.204],"n_kec":64},"BANYUWANGI":{"region":"R13","n_zona":1217,"n_outlet":1344,"center":[-8.3068,114.3194],"n_kec":21},"BONDOWOSO":{"region":"R13","n_zona":812,"n_outlet":522,"center":[-7.9489,113.835],"n_kec":27},"DAMPIT":{"region":"R13","n_zona":1432,"n_outlet":1409,"center":[-8.2164,112.7229],"n_kec":18},"GENTENG":{"region":"R13","n_zona":1049,"n_outlet":838,"center":[-8.3664,114.1407],"n_kec":14},"JEMBER":{"region":"R13","n_zona":1271,"n_outlet":1281,"center":[-8.1781,113.6932],"n_kec":25},"LUMAJANG":{"region":"R13","n_zona":935,"n_outlet":556,"center":[-8.1438,113.222],"n_kec":20},"MALANG BARAT":{"region":"R13","n_zona":732,"n_outlet":1188,"center":[-8.0765,112.5904],"n_kec":26},"MALANG UTARA":{"region":"R13","n_zona":1012,"n_outlet":2225,"center":[-7.9191,112.633],"n_kec":29},"PANDAAN":{"region":"R13","n_zona":544,"n_outlet":942,"center":[-7.6892,112.713],"n_kec":20},"PASURUAN":{"region":"R13","n_zona":838,"n_outlet":1361,"center":[-7.673,112.894],"n_kec":26},"PROBOLINGGO":{"region":"R13","n_zona":1774,"n_outlet":1751,"center":[-7.8041,113.2477],"n_kec":43},"SITUBONDO":{"region":"R13","n_zona":1370,"n_outlet":1049,"center":[-7.7375,114.0214],"n_kec":24},"TANGGUL":{"region":"R13","n_zona":815,"n_outlet":849,"center":[-8.2249,113.4459],"n_kec":18},"BATANG TULIS":{"region":"R09","n_zona":676,"n_outlet":1188,"center":[-6.9896,109.8266],"n_kec":21},"BLORA":{"region":"R09","n_zona":2308,"n_outlet":1025,"center":[-7.0328,111.4443],"n_kec":37},"BREBES":{"region":"R09","n_zona":1058,"n_outlet":1190,"center":[-6.9155,108.9094],"n_kec":21},"DEMAK":{"region":"R09","n_zona":579,"n_outlet":434,"center":[-6.8946,110.6725],"n_kec":15},"JEPARA":{"region":"R09","n_zona":780,"n_outlet":1194,"center":[-6.6195,110.7371],"n_kec":17},"JUWANA":{"region":"R09","n_zona":1197,"n_outlet":1250,"center":[-6.7174,111.0593],"n_kec":26},"KUDUS":{"region":"R09","n_zona":479,"n_outlet":814,"center":[-6.7966,110.8558],"n_kec":15},"LASEM":{"region":"R09","n_zona":807,"n_outlet":624,"center":[-6.735,111.4613],"n_kec":16},"PEKALONGAN":{"region":"R09","n_zona":688,"n_outlet":1326,"center":[-6.967,109.6337],"n_kec":26},"PEMALANG":{"region":"R09","n_zona":1041,"n_outlet":1439,"center":[-6.9712,109.4064],"n_kec":21},"PURWODADI":{"region":"R09","n_zona":1361,"n_outlet":1148,"center":[-7.1076,110.9488],"n_kec":19},"SEMARANG BARAT":{"region":"R09","n_zona":450,"n_outlet":1719,"center":[-7.0259,110.3823],"n_kec":19},"SEMARANG TIMUR":{"region":"R09","n_zona":545,"n_outlet":1078,"center":[-7.026,110.5355],"n_kec":15},"SLAWI":{"region":"R09","n_zona":490,"n_outlet":665,"center":[-7.0183,109.1259],"n_kec":13},"TEGAL":{"region":"R09","n_zona":258,"n_outlet":836,"center":[-6.8888,109.1622],"n_kec":12},"UNGARAN":{"region":"R09","n_zona":452,"n_outlet":700,"center":[-7.1539,110.4007],"n_kec":9},"WELERI":{"region":"R09","n_zona":610,"n_outlet":980,"center":[-6.9758,110.131],"n_kec":22},"TESTING":{"region":"TEST","n_zona":10,"n_outlet":34,"center":[-6.887,107.588],"n_kec":1}};
+const DEPOT_MANIFEST = {"RDI BANDUNG":{"region":"RDI","n_zona":2968,"n_outlet":369,"center":[-6.9173,107.6451],"n_kec":48},"BANJAR":{"region":"R08","n_zona":929,"n_outlet":1213,"center":[-7.3834,108.5515],"n_kec":31},"CIANJUR":{"region":"R08","n_zona":867,"n_outlet":1386,"center":[-6.8013,107.1225],"n_kec":24},"CIBADAK":{"region":"R08","n_zona":612,"n_outlet":1578,"center":[-6.8386,106.7694],"n_kec":24},"GARUT":{"region":"R08","n_zona":1068,"n_outlet":2566,"center":[-7.1866,107.9197],"n_kec":48},"KARANGNUNGGAL":{"region":"R08","n_zona":1245,"n_outlet":741,"center":[-7.6263,108.1064],"n_kec":20},"MAJENANG":{"region":"R08","n_zona":1300,"n_outlet":1280,"center":[-7.4122,108.8028],"n_kec":25},"PARIGI BANJAR":{"region":"R08","n_zona":1162,"n_outlet":731,"center":[-7.6716,108.5106],"n_kec":23},"PELABUHAN RATU":{"region":"R08","n_zona":13,"n_outlet":35,"center":[-7.2005,106.5967],"n_kec":27},"SUKABUMI":{"region":"R08","n_zona":576,"n_outlet":2170,"center":[-6.9294,106.9235],"n_kec":39},"TANGGEUNG":{"region":"R08","n_zona":1803,"n_outlet":732,"center":[-7.2967,107.1303],"n_kec":25},"TASIKMALAYA UTARA":{"region":"R08","n_zona":1665,"n_outlet":4108,"center":[-7.3239,108.204],"n_kec":64},"BANYUWANGI":{"region":"R13","n_zona":1217,"n_outlet":1344,"center":[-8.3068,114.3194],"n_kec":21},"BONDOWOSO":{"region":"R13","n_zona":812,"n_outlet":522,"center":[-7.9489,113.835],"n_kec":27},"DAMPIT":{"region":"R13","n_zona":1432,"n_outlet":1409,"center":[-8.2164,112.7229],"n_kec":18},"GENTENG":{"region":"R13","n_zona":1049,"n_outlet":838,"center":[-8.3664,114.1407],"n_kec":14},"JEMBER":{"region":"R13","n_zona":1271,"n_outlet":1281,"center":[-8.1781,113.6932],"n_kec":25},"LUMAJANG":{"region":"R13","n_zona":935,"n_outlet":556,"center":[-8.1438,113.222],"n_kec":20},"MALANG BARAT":{"region":"R13","n_zona":732,"n_outlet":1188,"center":[-8.0765,112.5904],"n_kec":26},"MALANG UTARA":{"region":"R13","n_zona":1012,"n_outlet":2225,"center":[-7.9191,112.633],"n_kec":29},"PANDAAN":{"region":"R13","n_zona":544,"n_outlet":942,"center":[-7.6892,112.713],"n_kec":20},"PASURUAN":{"region":"R13","n_zona":838,"n_outlet":1361,"center":[-7.673,112.894],"n_kec":26},"PROBOLINGGO":{"region":"R13","n_zona":1774,"n_outlet":1751,"center":[-7.8041,113.2477],"n_kec":43},"SITUBONDO":{"region":"R13","n_zona":1370,"n_outlet":1049,"center":[-7.7375,114.0214],"n_kec":24},"TANGGUL":{"region":"R13","n_zona":815,"n_outlet":849,"center":[-8.2249,113.4459],"n_kec":18},"BATANG TULIS":{"region":"R09","n_zona":676,"n_outlet":1188,"center":[-6.9896,109.8266],"n_kec":21},"BLORA":{"region":"R09","n_zona":2308,"n_outlet":1025,"center":[-7.0328,111.4443],"n_kec":37},"BREBES":{"region":"R09","n_zona":1058,"n_outlet":1190,"center":[-6.9155,108.9094],"n_kec":21},"DEMAK":{"region":"R09","n_zona":579,"n_outlet":434,"center":[-6.8946,110.6725],"n_kec":15},"JEPARA":{"region":"R09","n_zona":780,"n_outlet":1194,"center":[-6.6195,110.7371],"n_kec":17},"JUWANA":{"region":"R09","n_zona":1197,"n_outlet":1250,"center":[-6.7174,111.0593],"n_kec":26},"KUDUS":{"region":"R09","n_zona":479,"n_outlet":814,"center":[-6.7966,110.8558],"n_kec":15},"LASEM":{"region":"R09","n_zona":807,"n_outlet":624,"center":[-6.735,111.4613],"n_kec":16},"PEKALONGAN":{"region":"R09","n_zona":688,"n_outlet":1326,"center":[-6.967,109.6337],"n_kec":26},"PEMALANG":{"region":"R09","n_zona":1041,"n_outlet":1439,"center":[-6.9712,109.4064],"n_kec":21},"PURWODADI":{"region":"R09","n_zona":1361,"n_outlet":1148,"center":[-7.1076,110.9488],"n_kec":19},"SEMARANG BARAT":{"region":"R09","n_zona":450,"n_outlet":1719,"center":[-7.0259,110.3823],"n_kec":19},"SEMARANG TIMUR":{"region":"R09","n_zona":545,"n_outlet":1078,"center":[-7.026,110.5355],"n_kec":15},"SLAWI":{"region":"R09","n_zona":490,"n_outlet":665,"center":[-7.0183,109.1259],"n_kec":13},"TEGAL":{"region":"R09","n_zona":258,"n_outlet":836,"center":[-6.8888,109.1622],"n_kec":12},"UNGARAN":{"region":"R09","n_zona":452,"n_outlet":700,"center":[-7.1539,110.4007],"n_kec":9},"WELERI":{"region":"R09","n_zona":610,"n_outlet":980,"center":[-6.9758,110.131],"n_kec":22},"TESTING":{"region":"TEST","n_zona":10,"n_outlet":34,"center":[-6.887,107.588],"n_kec":1}};
 function depoKeys(){ return Object.keys(DEPOT_MANIFEST).filter(function(d){ return d !== 'TESTING' && d !== 'RDI BANDUNG'; }); }   // TESTING = depo uji, tidak masuk daftar/total area
 const DDATA_B64 = {"TESTING":"H4sIAFNf5GoC/72Y227bRhCGX0XYqwSg2Z3Zs+5qwyhcx0lgK70xjGBTEbbiVDIkCgUa5N07FA/alZa1NygMw+aKEMnP/8z8M8vv7IZNecmhYP+slp5Nb29PdGmdKoCbUrVH5YoT7XghkPMChCmw4KW0tCzpZGkKNmMF++g3dbVd0+pm++i/+vli8savKz/Zfl28pbOXq9pPTv1yvl3es4JuVMgS6a8uNd0EC0VHqcEVWjWPoR9OZ3lz/q4IqTTfHTU/oJIpqrPFUzWvNplUYqASDRW3ZpzKHmtl3Z5KpKgali/0RP+QCYYDmGzAhBLPgoVyhWB8DOxvv6ZMeCkX33HxHVezao7K6ue5VHtU9oArGcYrv/ZLXz/4yZun7cbXbwO+X84Wcz/3T//NiYF+2OknhFHPc5qW0+RxntKqzqbMTz+TUNO+mPJTTctXpAy1zKQ8eS1F3bGiz9rMnvWm+uZrv3yF/HTHmuZz/qSqObR3BVtt629VPXQX0VsmUZ3S3a9nJ+/Y7lK6mM3Ob2YX739rzPvT7xecA61mHy4/TOjTBIrZJWu/c3J5/sfF++7D+fWk//jxwW+qiWEEBgTQWBS73t3lClivHfTmSJ3vrEW4YQVgGgFDBMxAAHo8lo0iRwj7JitDBJcmECGByCDgJeVAqVIETvciiCEOV6wQkEaQIYLMEsFSgqTj0BuDwygOI6mgQgSVhUDZmlbB6h7BhdloR1JBhwg6Kxs1lUunAsYIgwqRCCNxMCGB+dlkjAkc3w8LQSqgTSPYEMFmISgyI9WKIEIEx2E/SAUqmDSBCwlcVj3onRCpehgGTB1mgpJJBOCRL/GsVGimpk4FeZCNgpy87T+aoxikoGjoNEfsj5AVDUG/utVCxByqadBdH9QCQkFGXBIil4RcmxyCcgAiDEIHIrgM9RgpUYi8EkRWYAx1DJFIT7JrFD0HGrsHeTcamMgwQWYlqSM9ZNKuUFvRNX7tFNnmr/vApMsVItsElVmvOAKiuOonEKMhDAym7Rsi74Q882xmDJlqIVZCP08Yi5GDjlVu5KBgMk1clibJAU50FWNoEpJDYK7GKybyUbBZGWJ2oiQqxlgj+oJxqENBRlo7RG4KLksQuxupE4IYSc/vKwZNNGOMZCpGnoo8s8MDiZLIVAPkpR0Id/Z44EuARKaKkO0hPOUhBqTsTdVooaPaHSOJZ0/Mnn9VkkTSjbtkdcCjNjOSrBjZKoqs2MjR2DgFQ/UaKaPpI20jGPkqymxFbGoGM7TTk/2GCi2+oOFh5KuoMhUZyvdAERoHex8hY418JN1oMPJV1Fkc0E4BiZEQjexShNYILxiJMDJWNJlV075IOgaBPjC0XZD2+YkII1tFm62HSuohDe/fDHBD/1wwAIz4Kka+ii57z6STeqBVvcFLPKjddMmIyFcFz9w/YjOOJOZlLk03EhkQzoUgIxkiIl8Veb4qqXYxuYvkmve1S7UqQ18dA4lsVWBmaFR6FqFNzGAiIFU0JI4ZvIi39uL/sTMnh9eXQuio542MzSKyVSGzpyIVK3JXsMfqTza9pUW9elx9rqvaL+/vfXvq8WnBpt/ZU7VerOYVm7K5r3evm+jyL7TcfN5U81XzJo2+tfqLTXv5mns2JcrWK7qV+PHjx78xgZqmxRgAAA=="};   // v36: data depo asli ada di Supabase Storage privat "dash-data" (hanya akun login sesuai cakupan)
 // ==== ATAP BANGUNAN: dibaca langsung dari PMTiles Overture (cuma tile yang keliatan di layar) ====
@@ -1840,7 +1840,7 @@ let SUPER_ADMIN = false;    // true kalau lagi mode Super Admin (semua depot dig
 var DEPO_MULTI = null, MULTI_KODE = '', MULTI_LABEL = '';
 function saringDepo(q, kol){
   kol = kol || 'depot';
-  if(DEPOT === '__ALL__') return (DEPO_MULTI && DEPO_MULTI.length) ? q.in(kol, DEPO_MULTI) : q.or(kol + '.is.null,' + kol + '.neq.TESTING');   // v32.3: data uji (depo TESTING) tidak ikut total Super Admin
+  if(DEPOT === '__ALL__') return (DEPO_MULTI && DEPO_MULTI.length) ? q.in(kol, DEPO_MULTI) : q.or(kol + '.is.null,' + kol + '.not.in.("TESTING","RDI BANDUNG")');   // v32.3: data uji (depo TESTING) tidak ikut total Super Admin
   return DEPOT ? q.eq(kol, DEPOT) : q;
 }
 let KEY_PETAK_DEPOT = {};   // key_petak -> nama depot asalnya (dipakai buat insert pas Super Admin)
@@ -2334,7 +2334,7 @@ async function muatJalanDepot(dep){
     else {
       var nm = encodeURIComponent(String(dep).replace(/\s+/g, '_'));
       var r = await fetch('jalan/' + nm + '.json', {cache:'no-cache'}).catch(function(){ return null; });
-      if(r && r.ok) data = await r.json();
+      if(r && r.ok) data = jlDariAset(await r.json());
       else {   // satu sumber data jalan dengan app: berkas data/jalan/<DEPO>.json di GitHub Pages app (format app, dikonversi di sini)
         var r2 = await fetch(JALAN_SUMBER + nm + '.json').catch(function(){ return null; });
         if(r2 && r2.ok){ var tx = await r2.text(); versi = jlHash(tx); data = jlDariAset(JSON.parse(tx)); }
@@ -2682,7 +2682,7 @@ function jlRingkasData2(J){   // v33: {key: [m besar dilewati, m mobil dilewati,
   return h;
 }
 async function jlRingkasSimpan(J, dep, paksa){
-  if(!J || !dep || dep === 'TESTING' || dep === '__ALL__' || typeof sb === 'undefined' || !sb) return null;
+  if(!J || !dep || dep === 'TESTING' || dep === 'RDI BANDUNG' || dep === '__ALL__' || typeof sb === 'undefined' || !sb) return null;
   var kunci = 'sl2_jlr_' + dep, kini = Date.now();
   if(!paksa){ try{ if(kini - (+localStorage.getItem(kunci) || 0) < 10 * 60 * 1000) return null; }catch(e){} }
   try{
@@ -2988,6 +2988,15 @@ function bangunFilterLegenda(){
   });
 }
 function bukaCaraWarna(){
+  if(isRDI()){
+    document.getElementById('modalCaraBox').innerHTML = '<button class="closebtn" onclick="document.getElementById(\'modalCara\').classList.remove(\'show\')">✕</button><h3>Cara baca warna petak RDI</h3><div style="font-size:12px;line-height:1.55">'+
+    '<p><b>Dari mana angkanya.</b> Tiap petak dibandingkan dengan petak kembarnya di 9 HUB RDI lain di Jawa: jumlah dan ukuran bangunan, kepadatan sekitar, serta tempat umum (toko, tempat makan, sekolah).</p>'+
+    '<p><b>Target</b> = jumlah toko RDI di 5% petak kembar terbaik. Ini batas atas yang pernah tercapai, bukan kuota. <b>Kurang</b> = target dikurangi toko yang sudah ada.</p>'+
+    '<p><b>A (merah)</b> = 10% petak dengan peluang terbesar yang masih kurang toko, termasuk yang sudah punya toko. <b>B (oranye)</b> = 20% berikutnya. <b>C (kuning)</b> = target sudah tercapai atau peluangnya kecil.</p>'+
+    '<p><b>Garis tebal hitam = zona pilot:</b> prioritas A yang targetnya 3 toko dan masih kurang 2 ke atas.</p>'+
+    '<p style="color:#777">Hasil ini perkiraan awal yang paling banyak dipengaruhi kepadatan bangunan dan perlu dikalibrasi dari temuan lapangan. Jalan yang digambar hanya jalan besar.</p></div>';
+    document.getElementById('modalCara').classList.add('show'); return;
+  }
   var h = '<button class="closebtn" onclick="document.getElementById(\'modalCara\').classList.remove(\'show\')">✕</button>'+
   '<h3>Cara baca warna petak</h3>'+
   '<div style="font-size:12px;line-height:1.55">'+
@@ -3137,8 +3146,8 @@ function htmlOutletPopup(o){
     '<div style="font-size:10.5px;color:#888;margin-top:4px">Identitas toko (nama/kode/sales/rute) belum ke-mapping di data terbaru.</div>';
   return '<div class="ptitle">'+judul+'</div>'+
     '<div class="pv"><i>Tipe</i><b>'+(o[3]||NAMA_TIPE[o[2]])+'</b></div>'+
-    '<div class="pv"><i>Avg. omset P3M (per 30 hari)</i><b>'+rupiah(o[4])+'</b></div>'+
-    (o[11] != null ? '<div class="pv"><i>Avg. EC · ROA P3M</i><b>'+o[11]+' · '+o[12]+'</b></div>' : '')+
+    (isRDI() ? '' : '<div class="pv"><i>Avg. omset P3M (per 30 hari)</i><b>'+rupiah(o[4])+'</b></div>')+
+    (o[11] != null && !isRDI() ? '<div class="pv"><i>Avg. EC · ROA P3M</i><b>'+o[11]+' · '+o[12]+'</b></div>' : '')+
     (o[13] ? '<div class="pv"><i>Status</i><b style="color:#1FA35B">Toko sedotan</b></div>' : '')+
     '<div class="pv"><i>Area</i><b>'+o[5]+'</b></div>'+
     idBlok+
@@ -4186,7 +4195,7 @@ async function muatSalesListSemuaDepot(){
     const { data, error } = await sb.from('sales_roster').select('kode, nama, depot').order('nama');
     if(!error && data && data.length){
       data.forEach(function(r){ depotDenganRoster[r.depot] = true; });
-      dariServer = data.filter(function(r){ return !DEPO_MULTI || DEPO_MULTI.indexOf(r.depot) >= 0; }).map(function(r){ return [String(r.kode), r.nama+' — '+r.depot]; });
+      dariServer = data.filter(function(r){ return r.depot !== 'RDI BANDUNG' && (!DEPO_MULTI || DEPO_MULTI.indexOf(r.depot) >= 0); }).map(function(r){ return [String(r.kode), r.nama+' — '+r.depot]; });
     }
   }catch(e){}
   var gabung = [];
@@ -4927,7 +4936,19 @@ function isiHdrDepot(){
     $('#depotSel').value = v; gantiDepot(v);
   };
 }
+/* v49: area trial RDI (frozen) memakai istilah sendiri; area lain tidak berubah */
+function isRDI(){ return DEPOT === 'RDI BANDUNG'; }
+function isiGT(key){ var n = {}; D.outlet.forEach(function(o){ if(Math.floor(o[1] / D.S) * 100000 + Math.floor(o[0] / D.S) === Number(key)) n[o[3]] = (n[o[3]] || 0) + 1; }); return Object.keys(n).sort().map(function(k){ return esc(k) + ': ' + n[k]; }).join(' · '); }
+function labelRDI(){
+  var on = isRDI();
+  [].forEach.call(document.querySelectorAll('[data-rdi]'), function(el){
+    if(el.dataset.asli == null) el.dataset.asli = el.textContent;
+    el.textContent = on ? el.dataset.rdi : el.dataset.asli;
+  });
+  [].forEach.call(document.querySelectorAll('[data-rdi-sembunyi]'), function(el){ el.style.display = on ? 'none' : ''; });
+}
 function uiDepotAktif(dep){
+  labelRDI();
   var sel = $('#hdrDepot'), chip = $('#modeChip');
   if(dep === '__ALL__'){ sel.value = ''; MODE_UI = 'sa'; chip.textContent = 'Super Admin'; chip.className = 'chip-mode sa hide-sm'; }
   else if(dep === '__MULTI__'){ sel.value = '__VIEW__' + MULTI_KODE; MODE_UI = 'depo'; chip.textContent = 'View'; chip.className = 'chip-mode hide-sm'; }
@@ -5504,7 +5525,7 @@ function misiPetak(z){
   else { done = a.L >= tL && a.M >= tM; p = Math.min(1, (Math.min(a.L, tL) + Math.min(a.M, tM)) / (tL + tM)); }
   return {key:key, tL:tL, tM:tM, aL:a.L, aM:a.M, done:done, p:p, kosong:(tL + tM === 0)};
 }
-function misiTeks(m){ return m.kosong ? 'Potensi RT-L & RT-S/M terpenuhi' : 'RT-L ' + Math.min(m.aL, m.tL) + '/' + m.tL + ' · RT-S/M ' + Math.min(m.aM, m.tM) + '/' + m.tM; }
+function misiTeks(m){ if(isRDI()) return m.kosong ? 'Target toko RDI sudah tercapai / petak terlalu sepi' : 'Toko RDI baru ' + Math.min(m.aL, m.tL) + '/' + m.tL; return m.kosong ? 'Potensi RT-L & RT-S/M terpenuhi' : 'RT-L ' + Math.min(m.aL, m.tL) + '/' + m.tL + ' · RT-S/M ' + Math.min(m.aM, m.tM) + '/' + m.tM; }
 /* versi ringkas untuk kartu papan penugasan */
 function misiRingkas(z){
   if(!z) return '';
@@ -5527,7 +5548,7 @@ function misiLengkap(z){
     : (!jp ? '<div class="mrow"><span class="mk ok">' + CEK_SVG + '</span><span class="mt">Telusuri jalan besar · <span class="muted">tidak ada jalan besar di petak ini</span></span></div>'
       : '<div class="mrow"><span class="mk ' + (j.done ? 'ok' : 'act') + '">' + (j.done ? CEK_SVG : '2') + '</span><span class="mt"><b>Telusuri jalan besar · ' + Math.round(j.p * 100) + '% dilewati</b></span>' + (j.done ? '' : '<span class="pill">target 70%</span>') + '</div>');
   return '<div class="misi3"><div class="mh"><span>Misi dari Pinpin</span><em>' + (done ? '✓' : Math.round(p * 100) + '%') + '</em></div>' +
-    '<div class="mrow lock"><span class="mk lock">' + LOCK_SVG + '</span><span class="mt">Ganti toko sedotan dengan RT-L</span><span class="pill">Segera</span></div>' +
+    (isRDI() ? '' : '<div class="mrow lock"><span class="mk lock">' + LOCK_SVG + '</span><span class="mt">Ganti toko sedotan dengan RT-L</span><span class="pill">Segera</span></div>') +
     baris2 +
     '<div class="mrow"><span class="mk ' + (m.done ? 'ok' : 'act') + '">' + (m.done ? CEK_SVG : '3') + '</span><span class="mt"><b>' + misiTeks(m) + '</b></span></div>' +
     '<div class="mbar"><i style="width:' + Math.round(p * 100) + '%"></i></div></div>';
@@ -5646,14 +5667,14 @@ function pilihPetak(key, opt){
     pcPrediksiHtml(z) +
     misiLengkap(z) +
     '<div class="pc-rows">' +
-    kv('Bangunan', fmt(z[4]) + ' · ' + z[5] + ' besar') + kv('Toko terdaftar', z[6] + ' toko') +
-    kv('Peluang ada grosir', Math.round(z[7] * 100) + '%') + kv('Toko terdekat', z[25].toLocaleString('id-ID') + ' km') +
+    kv('Bangunan', fmt(z[4]) + ' · ' + z[5] + ' besar') + kv('Toko terdaftar', z[6] + ' toko') + (isRDI() && z[6] ? kv('Isi toko', isiGT(key)) : '') +
+    kv(isRDI() ? 'Peluang ada toko RDI' : 'Peluang ada grosir', Math.round(z[7] * 100) + '%') + kv('Toko terdekat', z[25].toLocaleString('id-ID') + ' km') +
     (p ? kv('Temuan di petak ini', tem.length + ' · NOO sah ' + tem.filter(isNOO).length) : '') +
     (js ? kv('Kotak aktif', js.aktif + ' / 16' + (js.aktif ? (js.tanpaJalan ? ' · ' + js.tanpaJalan + ' jalan belum terpeta' : '') : ' · tidak ada permukiman')) +
       (p ? kv('Kotak tersisir', p.done + ' / ' + p.max + (p.last ? ' · terakhir ' + lalu(p.last) : '')) : '') +
       kv('Jalan besar', js.bL > 1 ? jlKm(js.bL) + ' · dilewati ' + Math.round(js.bP * 100) + '%' : 'tidak ada') +
       (js.bL > 1 ? '<div class="jl-bar" title="Jalan besar dilewati"><i style="width:' + Math.round(js.bP * 100) + '%"></i></div>' : '') +
-      kv('Jalan mobil · motor', jlKm(js.mL) + ' · ' + jlKm(js.mtL)) : '') +
+      (isRDI() ? '' : kv('Jalan mobil · motor', jlKm(js.mL) + ' · ' + jlKm(js.mtL))) : '') +
     '</div>' +
     (js && js.names.length ? '<div class="jl-names"><span class="lbl">Jalan besar di petak ini</span>' + js.names.slice(0, 6).map(function(q){
       return '<div class="jn"><span>' + esc(q.n || 'Jalan tanpa nama') + (q.cek ? ' <small>· perlu dicek</small>' : '') + ' <small>' + jlKm(q.L) + '</small></span>' +
@@ -5684,6 +5705,7 @@ function prediksiPetak(z){
 function pcPrediksiHtml(z){
   var q = prediksiPetak(z);
   function sel(lbl, pr, ada, t, kanan){ return '<div' + (kanan ? ' style="text-align:right"' : '') + '><span>' + lbl + '</span><b>' + pr + ' <small>toko</small></b><em>ada ' + ada + ' · ' + (t > 0 ? 'peluang +' + t : 'sudah penuh') + '</em></div>'; }
+  if(isRDI()) return '<div class="pc-pot"><div><span>Target toko RDI</span><b>' + q.pL + ' <small>toko</small></b><em>ada ' + q.aL + ' · ' + (q.tL > 0 ? 'kurang ' + q.tL : (q.aL ? 'target tercapai' : 'terlalu sepi')) + '</em></div><div style="text-align:right"><span>Peluang</span><b>' + Math.round(z[7] * 100) + '<small>%</small></b><em>ada toko RDI, dilihat dari petak kembar</em></div></div>';
   return '<div class="pc-pot">' + sel('Prediksi RT-L', q.pL, q.aL, q.tL) + sel('Prediksi RT-M & RT-S', q.pM, q.aM, q.tM, true) +
     '</div>';
 }
@@ -7469,7 +7491,7 @@ var LAP_ALASAN = {grosir_saja:'Beli di grosir saja', order_kecil:'Order <100rb'}
 function lapDepos(){
   if(DEPOT && DEPOT !== '__ALL__') return [DEPOT];
   var L = (DEPO_MULTI && DEPO_MULTI.length) ? DEPO_MULTI.slice() : depoDalamScope();
-  return L.filter(function(d){ return d !== 'TESTING' && DEPOT_MANIFEST[d]; });
+  return L.filter(function(d){ return d !== 'TESTING' && d !== 'RDI BANDUNG' && DEPOT_MANIFEST[d]; });
 }
 function lapIsoWeek(y, m, d){
   var t = new Date(Date.UTC(y, m, d));
