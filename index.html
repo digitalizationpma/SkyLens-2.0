@@ -2311,7 +2311,7 @@ function jlUi(ada){
   var g = document.getElementById('grpJalan'); if(g) g.hidden = !ada;
   var lg = document.getElementById('legJalan'); if(lg) lg.hidden = !ada;
 }
-function jlReset(){ JL = null; _jlSeq++; jlUi(false); gJalan.clearLayers(); gKotak.clearLayers(); }
+function jlReset(){ jlkReset(); JL = null; _jlSeq++; jlUi(false); gJalan.clearLayers(); gKotak.clearLayers(); }
 var JALAN_SUMBER = 'https://digitalizationpma.github.io/SkyLens-2.0-App/data/jalan/';
 /* format app {roads:[[B|Q|M|T, kelas, nama, [lat*1e5, lon*1e5, ...]]], petak:{key:{c:[[atap, panjang]x16]}}, atapMin} -> format dashboard */
 function jlDariAset(a){
@@ -2344,7 +2344,7 @@ async function muatJalanDepot(dep){
   if(seq !== _jlSeq || dep !== DEPOT || !data || !data.roads || !data.cells) return;
   try{ JL = jlSiapkan(data); if(JL) JL.versi = versi; }catch(e){ console.error('data jalan rusak', e); JL = null; }
   jlUi(!!JL);
-  if(JL){ MODEL = null; perbaruiJalan(); }
+  if(JL){ jlkMulai(dep); MODEL = null; perbaruiJalan(); }
 }
 function jlSiapkan(data){
   /* v33: jalan tol (OSM motorway) tidak dihitung & tidak dicocokkan GPS; panjang per kotak 4x4 per kelas (kot);
@@ -2783,6 +2783,58 @@ function misiJalan(key){
   if(!(js.bL > 1)) return {ada:false, p:1, done:true};
   return {ada:true, p:js.bP, done:js.bP >= 0.7};
 }
+/* ===== v50: jalan kecil RDI per ubin. Diunduh hanya untuk wilayah yang dilihat (zoom 13 ke atas), koordinat dipadatkan (selisih, 1e-5 derajat).
+   index.json: ubin 0,1 derajat -> daftar sub 0,05 derajat; p: petak -> [m jalan mobil, m jalur motor]. Hanya untuk digambar, tidak dihitung ke progres. */
+var JLK = {dep:null, idx:null, teks:{}, urai:{}, muat:{}};
+function jlkReset(){ JLK = {dep:null, idx:null, teks:{}, urai:{}, muat:{}}; }
+function jlkMulai(dep){
+  if(dep !== 'RDI BANDUNG') return;
+  var J = JLK; J.dep = dep; J.akar = 'jalan/' + dep.replace(/\s+/g, '_') + '/';
+  fetch(J.akar + 'index.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if(d && J === JLK){ J.idx = d; perbaruiJalanDebounced(); } }).catch(function(e){ console.warn('jalan kecil', e); });
+}
+function jlkPjg(key, i){ var a = JLK.idx && JLK.idx.p[key]; return a ? a[i] : 0; }
+function jlkUrai(t){
+  var out = [], la = 0, lo = 0;
+  (t ? t.split(' ') : []).forEach(function(s){
+    var i = 0, co = [];
+    function v(){ var b, g = 0, h = 0; do { b = s.charCodeAt(i++) - 63; h |= (b & 31) << g; g += 5; } while(b >= 32); return (h & 1) ? ~(h >> 1) : (h >> 1); }
+    while(i < s.length){ la += v(); lo += v(); co.push([la / 1e5, lo / 1e5]); }
+    out.push(co);
+  });
+  return out;
+}
+function jlkGambar(so, no, we, ea, z, fk, opsi){   // -> jumlah ubin yang masih diunduh
+  var J = JLK, tunggu = 0, pakai = {}; if(!J.idx || J.dep !== DEPOT) return 0;
+  Object.keys(J.idx.ubin).forEach(function(u){
+    var q = u.split('_'), x = q[0] * 0.1, y = q[1] * 0.1, m = 0.01;
+    if(y + 0.1 + m < so || y - m > no || x + 0.1 + m < we || x - m > ea) return;
+    if(!J.teks[u]){
+      if((J.muat[u] || 0) < 3 && !J.muat['_' + u]){
+        J.muat['_' + u] = 1; J.muat[u] = (J.muat[u] || 0) + 1;
+        fetch(J.akar + u + '.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(d){ J.teks[u] = d; })
+          .catch(function(e){ console.warn('jalan kecil ' + u, e); }).then(function(){ J.muat['_' + u] = 0; if(J === JLK) perbaruiJalanDebounced(); });
+      }
+      if(J.muat['_' + u]) tunggu++;
+      return;
+    }
+    J.idx.ubin[u].forEach(function(s){
+      var w = s.split('_'), sx = w[0] * 0.05, sy = w[1] * 0.05;
+      if(sy + 0.05 + m < so || sy - m > no || sx + 0.05 + m < we || sx - m > ea) return;
+      var d = J.urai[s] || {M:jlkUrai(J.teks[u][s].M), T:jlkUrai(J.teks[u][s].T)}; pakai[s] = d;
+      if(z >= 14 && d.T.length) L.polyline(d.T, opsi({color:JL_WARNA.motor, weight:2.2 * fk, opacity:.95, dashArray:'4 5'})).addTo(gJalan);
+      if(d.M.length) L.polyline(d.M, opsi({color:JL_WARNA.mobil, weight:z < 14 ? 0.9 : 2.6 * fk, opacity:z < 14 ? .6 : .95})).addTo(gJalan);
+    });
+  });
+  J.urai = pakai;   // hanya wilayah yang terlihat yang disimpan terurai
+  return tunggu;
+}
+function jlkBesar(vis, fk, opsi){   // jalan besar digabung per kelas: tampilan sama, jauh lebih sedikit lapisan
+  var g = {tol:[], 'besar?':[], besar:[]};
+  vis.forEach(function(r){ if(g[r.k]) g[r.k].push(r.co); });
+  ['besar?', 'besar'].forEach(function(k){ if(g[k].length) L.polyline(g[k], opsi({color:'#FFFFFF', weight:8 * fk, opacity:k === 'besar' ? .9 : .55})).addTo(gJalan); });
+  ['tol', 'besar?', 'besar'].forEach(function(k){ if(g[k].length) L.polyline(g[k], opsi({color:JL_WARNA[k], weight:(k === 'besar' ? 4.6 : (k === 'besar?' ? 4 : 2.2)) * fk, opacity:.95, dashArray:k === 'besar?' ? '10 7' : null})).addTo(gJalan); });
+  return [];
+}
 function perbaruiJalan(){
   gJalan.clearLayers(); gKotak.clearLayers();
   var hint = document.getElementById('hintJalan');
@@ -2820,7 +2872,8 @@ function perbaruiJalan(){
     var urut = {tol:0, motor:0, mobil:1, 'besar?':2, besar:3};
     vis.sort(function(a, c){ return urut[a.k] - urut[c.k]; });
     function opsi(o){ o.renderer = kanvasJalan; o.pane = 'paneJalan'; o.interactive = false; o.smoothFactor = 0.5; return o; }
-    vis.forEach(function(r){
+    if(isRDI() && jlkGambar(so, no, we, ea, z, fk, opsi) && hint) hint.textContent = 'Memuat jalan kecil…';
+    (isRDI() ? jlkBesar(vis, fk, opsi) : vis).forEach(function(r){
       if(r.k === 'besar' || r.k === 'besar?') L.polyline(r.co, opsi({color:'#FFFFFF', weight:8 * fk, opacity:r.k === 'besar' ? .9 : .55})).addTo(gJalan);
       L.polyline(r.co, opsi({color:JL_WARNA[r.k], weight:(r.k === 'besar' ? 4.6 : (r.k === 'besar?' ? 4 : (r.k === 'mobil' ? 2.6 : 2.2))) * fk, opacity:.95,
         dashArray:r.k === 'motor' ? '4 5' : (r.k === 'besar?' ? '10 7' : null)})).addTo(gJalan);
@@ -2994,7 +3047,7 @@ function bukaCaraWarna(){
     '<p><b>Target</b> = jumlah toko RDI di 5% petak kembar terbaik. Ini batas atas yang pernah tercapai, bukan kuota. <b>Kurang</b> = target dikurangi toko yang sudah ada.</p>'+
     '<p><b>A (merah)</b> = 10% petak dengan peluang terbesar yang masih kurang toko, termasuk yang sudah punya toko. <b>B (oranye)</b> = 20% berikutnya. <b>C (kuning)</b> = target sudah tercapai atau peluangnya kecil.</p>'+
     '<p><b>Garis tebal hitam = zona pilot:</b> prioritas A yang targetnya 3 toko dan masih kurang 2 ke atas.</p>'+
-    '<p style="color:#777">Hasil ini perkiraan awal yang paling banyak dipengaruhi kepadatan bangunan dan perlu dikalibrasi dari temuan lapangan. Jalan yang digambar hanya jalan besar.</p></div>';
+    '<p style="color:#777">Hasil ini perkiraan awal yang paling banyak dipengaruhi kepadatan bangunan dan perlu dikalibrasi dari temuan lapangan. Jalan kecil digambar sebagai panduan; yang dihitung sudah dilewati baru jalan besar.</p></div>';
     document.getElementById('modalCara').classList.add('show'); return;
   }
   var h = '<button class="closebtn" onclick="document.getElementById(\'modalCara\').classList.remove(\'show\')">✕</button>'+
@@ -5674,7 +5727,7 @@ function pilihPetak(key, opt){
       (p ? kv('Kotak tersisir', p.done + ' / ' + p.max + (p.last ? ' · terakhir ' + lalu(p.last) : '')) : '') +
       kv('Jalan besar', js.bL > 1 ? jlKm(js.bL) + ' · dilewati ' + Math.round(js.bP * 100) + '%' : 'tidak ada') +
       (js.bL > 1 ? '<div class="jl-bar" title="Jalan besar dilewati"><i style="width:' + Math.round(js.bP * 100) + '%"></i></div>' : '') +
-      (isRDI() ? '' : kv('Jalan mobil · motor', jlKm(js.mL) + ' · ' + jlKm(js.mtL))) : '') +
+      kv('Jalan mobil · motor', isRDI() ? jlKm(jlkPjg(key, 0)) + ' · ' + jlKm(jlkPjg(key, 1)) : jlKm(js.mL) + ' · ' + jlKm(js.mtL)) : '') +
     '</div>' +
     (js && js.names.length ? '<div class="jl-names"><span class="lbl">Jalan besar di petak ini</span>' + js.names.slice(0, 6).map(function(q){
       return '<div class="jn"><span>' + esc(q.n || 'Jalan tanpa nama') + (q.cek ? ' <small>· perlu dicek</small>' : '') + ' <small>' + jlKm(q.L) + '</small></span>' +
